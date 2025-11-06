@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="mg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>i-TADI</title>
+    <!-- Manifest file for PWA capabilities -->
+    <link rel="manifest" href="manifest.json" crossOrigin="use-credentials">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .save-post-btn.active, .reaction-btn.active {
+            font-weight: bold;
+            color: #16a34a; /* green-600 */
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Modal styles */
+        .modal-overlay { transition: opacity 0.3s ease; }
+        .modal-container { transition: transform 0.3s ease; }
+        
+        /* Message status */
+        .message .status-icon { font-size: 0.75rem; margin-left: 8px; }
+
+        /* Full screen overlay for Onboarding */
+        #onboarding-screen {
+            background: linear-gradient(135deg, #10b981, #1e40af); /* Green to Blue gradient */
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+    
+    <!-- Offline Indicator -->
+    <div id="offline-indicator" class="hidden fixed top-0 left-0 right-0 bg-slate-600 text-white text-center py-2 z-50">
+        <i class="fa-solid fa-wifi-slash mr-2"></i> Tsy misy aterineto ianao. Miasa amin'ny fomba ivelan'ny aterineto.
+    </div>
+
+    <!-- Fidirana mivantana, nesorina ny 'hidden' -->
+    <div id="app" class="flex flex-col md:flex-row h-screen md:pt-0">
+        <!-- Sidebar / Navigation (Desktop) -->
+        <aside class="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 p-4 space-y-4">
+            <div class="text-2xl font-bold text-green-800">
+                <i class="fa-solid fa-seedling mr-2"></i>i-TADI
+            </div>
+            <nav class="flex flex-col space-y-2">
+                <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 bg-green-100 font-semibold" data-page="feed">
+                    <i class="fa-solid fa-house w-6 text-center text-green-700"></i><span class="ml-3">Fandraisana</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200" data-page="communities">
+                    <i class="fa-solid fa-users w-6 text-center text-slate-500"></i><span class="ml-3">Vondron'ny mpamboly</span>
+                </a>
+                 <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200" data-page="ask-me-anything">
+                    <!-- Icone olona misy point d'interrogation -->
+                    <i class="fa-solid fa-circle-question w-6 text-center text-slate-500"></i><span class="ml-3">Anontanio Ahy</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200" data-page="messages">
+                    <!-- Icone valopy -->
+                    <i class="fa-solid fa-envelope w-6 text-center text-slate-500"></i><span class="ml-3">Hafatra</span>
+                </a>
+            </nav>
+            <div class="mt-auto">
+                 <div class="relative">
+                    <button id="desktop-profile-btn" class="flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200 w-full text-left">
+                        <img id="desktop-profile-avatar" src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-8 h-8 rounded-full">
+                        <span class="ml-3 font-semibold">Kaontiko</span>
+                    </button>
+                    <!-- Desktop Profile Dropdown -->
+                     <div id="desktop-profile-menu" class="absolute bottom-full left-0 mb-2 w-48 bg-white border border-slate-200 rounded-lg shadow-xl hidden z-40">
+                        <a href="#" class="block px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-t-lg" data-action="profile-edit"><i class="fa-solid fa-user-edit mr-2"></i> Fanovana Profil</a>
+                        <!-- Nesorina ny fampisehoana ny bokotra "Mivoaka" satria tsy misy fidirana -->
+                        <!-- <a href="#" class="block px-4 py-2 text-red-600 hover:bg-red-50 rounded-b-lg" data-action="logout"><i class="fa-solid fa-sign-out-alt mr-2"></i> Mivoaka</a> -->
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header class="md:hidden flex items-center justify-between bg-white p-4 border-b">
+                 <div class="text-2xl font-bold text-green-800">
+                    <i class="fa-solid fa-seedling mr-2"></i>i-TADI
+                </div>
+                 <div class="relative">
+                    <button id="mobile-profile-btn" class="nav-link">
+                        <img id="mobile-profile-avatar" src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-8 h-8 rounded-full">
+                    </button>
+                    <!-- Mobile Profile Dropdown -->
+                     <div id="mobile-profile-menu" class="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-lg shadow-xl hidden z-40">
+                        <a href="#" class="block px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-t-lg" data-action="profile-edit"><i class="fa-solid fa-user-edit mr-2"></i> Fanovana Profil</a>
+                         <!-- Nesorina ny fampisehoana ny bokotra "Mivoaka" satria tsy misy fidirana -->
+                        <!-- <a href="#" class="block px-4 py-2 text-red-600 hover:bg-red-50 rounded-b-lg" data-action="logout"><i class="fa-solid fa-sign-out-alt mr-2"></i> Mivoaka</a> -->
+                    </div>
+                </div>
+            </header>
+            
+            <div class="hidden md:flex items-center bg-white border-b border-slate-200 p-4">
+                <div class="relative w-full max-w-lg">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" placeholder="Karohy lohahevitra, voly, teknika..." class="w-full bg-slate-100 rounded-full py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+            </div>
+
+            <div id="content" class="flex-1 overflow-y-auto p-4 md:p-6">
+                
+                <!-- Page: Feed -->
+                <div id="feed-page" class="page-content space-y-6">
+                    <div id="posts-container" class="space-y-6"></div>
+                </div>
+
+                <!-- Page: Communities -->
+                <div id="communities-page" class="page-content hidden">
+                    <h1 class="text-2xl font-bold mb-4 text-slate-800">Vondron'ny mpamboly</h1>
+                    <div class="space-y-4">
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Rano sy ny fambolena">
+                            <img src="https://placehold.co/60x60/3b82f6/ffffff?text=RANO" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho rano]">
+                            <div>
+                                <h2 class="font-bold text-lg text-green-800">Rano sy ny fambolena</h2>
+                                <p class="text-slate-600">Fifanakalozana momba ny fitantanana ny rano, fanondrahana, sns.</p>
+                            </div>
+                        </a>
+                        <!-- NEW COMMUNITY 1: Fambolena Vary -->
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Fambolena vary">
+                            <img src="https://placehold.co/60x60/10b981/ffffff?text=VARY" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho vary]">
+                            <div>
+                                <h2 class="font-bold text-lg text-green-800">Fambolena vary</h2>
+                                <p class="text-slate-600">Ny teknikam-pambolena, fanomanana ny tanimbary, karazam-bary.</p>
+                            </div>
+                        </a>
+                        <!-- NEW COMMUNITY 2: Fanaraha-maso ny Tany -->
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Fanaraha-maso ny tany">
+                            <img src="https://placehold.co/60x60/f59e0b/ffffff?text=TANY" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho tany]">
+                            <div>
+                                <h2 class="font-bold text-lg text-green-800">Fanaraha-maso ny tany</h2>
+                                <p class="text-slate-600">Ny kalitaon'ny tany, zezika, fanaovana compost.</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Page: Community Detail -->
+                <div id="community-detail-page" class="page-content hidden">
+                    <button class="nav-link text-green-700 font-semibold mb-4" data-page="communities"><i class="fa-solid fa-arrow-left mr-2"></i>Miverina amin'ny Vondrona</button>
+                    <h1 id="community-title" class="text-2xl font-bold mb-4 text-slate-800"></h1>
+                    <!-- Publication Box -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <div class="flex items-center space-x-3">
+                            <img src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-10 h-10 rounded-full">
+                            <div class="flex-1 bg-slate-100 rounded-full p-3 text-slate-500 cursor-pointer hover:bg-slate-200"> Inona no vaovao? </div>
+                        </div>
+                        <hr class="my-3">
+                        <div class="flex justify-around">
+                            <!-- Fanovana: Vidéo -> Horonantsary -->
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-video text-red-500"></i><span>Horonantsary</span> </button>
+                            <!-- Fanovana: Photo -> Sary -->
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-camera text-green-500"></i><span>Sary</span> </button>
+                            <!-- Fanovana: Audio -> Feo -->
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-microphone text-blue-500"></i><span>Feo</span> </button>
+                        </div>
+                    </div>
+                    <!-- Posts for this community -->
+                    <div id="community-posts-container" class="space-y-6"></div>
+                </div>
+                
+                <!-- Page: Ask Me Anything (Now includes Saved Posts) -->
+                <div id="ask-me-anything-page" class="page-content hidden">
+                    <!-- Part 1: Ask Question Form -->
+                    <h1 class="text-2xl font-bold mb-4 text-slate-800">Anontanio Ahy</h1>
+                     <p class="text-slate-600 mb-4">Sehatra malalaka hametrahana ny fanontanianao rehetra ho an'ny vondrom-piarahamonina.</p>
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                         <textarea class="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500" rows="4" placeholder="Apetraho eto ny fanontanianao..."></textarea>
+                         <div class="flex justify-end mt-2">
+                             <!-- Renamed to 'Alefa' (Send) -->
+                             <button class="bg-green-700 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-800">Alefa</button>
+                         </div>
+                    </div>
+                    
+                    <!-- Part 2: Saved Posts -->
+                    <h2 class="text-xl font-bold my-6 text-slate-800">Voatahiry</h2>
+                     <div id="saved-posts-container" class="space-y-6">
+                         <p id="no-saved-posts" class="text-center text-slate-500">Tsy misy famoahana voatahiry. Tsindrio ny <i class="fa-solid fa-bookmark"></i> eo amin'ny famoahana iray mba hitahirizana azy eto.</p>
+                     </div>
+                </div>
+
+                <!-- Page: Profile (Placeholder, functionality handled by dropdown) -->
+                <div id="profile-page" class="page-content hidden">
+                    <h1 class="text-2xl font-bold mb-4 text-slate-800">Fanovana ny mombamomba ny tena</h1>
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <p class="text-slate-600">Ato ianao no afaka manova ny anarana sy ny laharana finday anao.</p>
+                    </div>
+                </div>
+
+                <!-- Page: Messages -->
+                <div id="messages-page" class="page-content hidden">
+                    
+                    <!-- View 1: Conversation List (Visible by default) -->
+                    <div id="conversation-list-container">
+                        <h1 class="text-2xl font-bold mb-4 text-slate-800">Hafatra</h1>
+                        <div class="space-y-2">
+                            <!-- Example conversation item -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="1" data-user-name="Soa" data-user-avatar="https://placehold.co/40x40/f87171/ffffff?text=S">
+                                <img src="https://placehold.co/40x40/f87171/ffffff?text=S" alt="Soa" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Soa</p>
+                                    <p class="text-sm text-slate-500">Salama! Efa nanomboka namboly ve ianao?</p>
+                                </div>
+                            </a>
+                            <!-- Another conversation -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="2" data-user-name="Bema" data-user-avatar="https://placehold.co/40x40/60a5fa/ffffff?text=B">
+                                <img src="https://placehold.co/40x40/60a5fa/ffffff?text=B" alt="Bema" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Bema</p>
+                                    <p class="text-sm text-slate-500">Mila fanampiana amin'ny fanondrahana vary aho.</p>
+                                </div>
+                            </a>
+                             <!-- Another conversation -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="3" data-user-name="Koto" data-user-avatar="https://placehold.co/40x40/c084fc/ffffff?text=K">
+                                <img src="https://placehold.co/40x40/c084fc/ffffff?text=K" alt="Koto" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Koto</p>
+                                    <p class="text-sm text-slate-500">Inona no zezika tsara indrindra ho an'ny tany fasika?</p>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- View 2: Chat Detail (Hidden by default) -->
+                    <div id="chat-detail-container" class="hidden">
+                        <!-- Header with Back button and User name -->
+                        <div class="flex items-center mb-4">
+                            <button id="back-to-list-btn" class="text-green-700 p-2 rounded-full hover:bg-slate-200">
+                                <i class="fa-solid fa-arrow-left text-xl"></i>
+                            </button>
+                            <img id="chat-user-avatar" src="" alt="Chat Avatar" class="w-10 h-10 rounded-full ml-2">
+                            <h2 id="chat-user-name" class="text-xl font-bold ml-3 text-slate-800"></h2>
+                        </div>
+                        
+                        <!-- The existing chat window structure -->
+                        <div class="bg-white rounded-xl shadow-sm p-4">
+                            <div class="flex flex-col h-[60vh]">
+                                <div id="chat-window" class="flex-1 overflow-y-auto p-4 bg-slate-50 rounded-lg mb-4 space-y-4">
+                                    <!-- Messages will be dynamically loaded here -->
+                                </div>
+                                <div class="flex">
+                                    <input id="message-input" type="text" class="flex-1 p-3 border rounded-l-lg focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Soraty eto ny hafatrao...">
+                                    <button id="send-message-btn" class="bg-green-700 text-white font-bold py-2 px-6 rounded-r-lg hover:bg-green-800">Alefa</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation (Mobile) -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around p-2 z-30">
+            <a href="#" class="nav-link flex flex-col items-center text-green-700" data-page="feed"> <i class="fa-solid fa-house"></i><span class="text-xs">Fandraisana</span> </a>
+            <a href="#" class="nav-link flex flex-col items-center text-slate-500" data-page="communities"> <i class="fa-solid fa-users"></i><span class="text-xs">Vondrona</span> </a>
+            <a href="#" class="nav-link flex flex-col items-center text-slate-500" data-page="messages"> <i class="fa-solid fa-envelope"></i><span class="text-xs">Hafatra</span> </a>
+            <a href="#" class="nav-link flex flex-col items-center text-slate-500" data-page="ask-me-anything"> <i class="fa-solid fa-circle-question"></i><span class="text-xs">Anontanio</span> </a>
+        </nav>
+    </div>
+    
+    <!-- Offline Send Modal -->
+    <div id="offline-send-modal" class="modal-overlay hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="modal-container bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center transform scale-95">
+            <i class="fa-solid fa-paper-plane text-green-500 text-4xl mb-4"></i>
+            <h2 class="text-lg font-bold text-slate-800 mb-2">Hafatra Voatahiry</h2>
+            <p class="text-slate-600">Tsy misy aterineto ianao. Ho lasa ho azy ny hafatrao rehefa miverina ny aterineto.</p>
+            <button id="close-modal-btn" class="mt-6 bg-green-600 text-white font-bold py-2 px-6 rounded-lg w-full">Eny ary</button>
+        </div>
+    </div>
+    
+    <!-- TSY
